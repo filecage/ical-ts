@@ -3,6 +3,8 @@ import {Offset} from "../Parser/ValueTypes/Offset";
 import {DateTime} from "../Parser/ValueTypes/DateTime";
 import formatOffset from "../Formatters/formatOffset";
 import iterateReccurences from "./iterateReccurences";
+import PropertyList from "../Parser/PropertyList";
+import RecurrenceDateTimes from "../Parser/Properties/RecurrenceDateTimes";
 
 /**
  * Takes a `dateTime` and a list of calendar `VTIMEZONE` definitions and returns the offset that needs
@@ -30,21 +32,33 @@ export default function getLocalOffsetForDateTime (dateTime: DateTime, timezones
         getTimezoneCandidate(dateTime, timezone.DAYLIGHT),
     ].filter(tz => tz !== undefined);
 
-    // Extend each timezone candidate's RRULE to get the latest transition times
+    // Extend each timezone candidate's RRULE and RDATE to get the latest transition times
     const timezoneCandidatesTransitions = timezoneCandidates.map(timezoneDefinition => {
-        if (timezoneDefinition.RDATE) {
-            // TODO: ICS definition only allows RDATE *or* RRULE, but is this really in the RFC? @see https://github.com/filecage/ical-ts/issues/11
-            throw new Error(`Missing support for RDATE in VTIMEZONE timezone definition`);
-        }
-
-        let lastTransition = timezoneDefinition?.DTSTART.value.date;
+        let lastTransition = timezoneDefinition.DTSTART.value.date;
         if (timezoneDefinition.RRULE) {
             for (const thisTransition of iterateReccurences(timezoneDefinition.RRULE.value, {DTSTART: timezoneDefinition.DTSTART.value, VTIMEZONE: null})) {
                 if (thisTransition > dateTime.date) {
                     break;
                 }
 
-                lastTransition = thisTransition;
+                if (thisTransition > lastTransition) {
+                    lastTransition = thisTransition;
+                }
+            }
+        }
+
+        if (timezoneDefinition.RDATE) {
+            const rdateList = timezoneDefinition.RDATE instanceof PropertyList
+                ? (timezoneDefinition.RDATE.properties as RecurrenceDateTimes[])
+                : timezoneDefinition.RDATE;
+
+            for (const rdateProp of rdateList) {
+                for (const entry of rdateProp.value) {
+                    const transition = 'date' in entry ? entry.date : entry.start.date;
+                    if (transition <= dateTime.date && transition > lastTransition) {
+                        lastTransition = transition;
+                    }
+                }
             }
         }
 

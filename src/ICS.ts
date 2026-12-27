@@ -78,7 +78,9 @@ export namespace ICS {
         TZOFFSETTO: TimeZoneOffsetTo,   // Example: -0700
         DTSTART: DateTimeStart,    // In local format
         TZNAME?: TimeZoneName,
-    } & XOR<{ RRULE?: RecurrenceRule }, {RDATE?: RecurrenceDateTimes[]}>
+        RRULE?: RecurrenceRule,
+        RDATE?: RecurrenceDateTimes[],
+    }
 
     export type VALARM = NonStandardPropertyAware & {
         ACTION: Action,
