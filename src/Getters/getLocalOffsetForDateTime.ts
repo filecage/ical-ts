@@ -67,7 +67,7 @@ export default function getLocalOffsetForDateTime (dateTime: DateTime, timezones
 
     const activeTimezone = timezoneCandidatesTransitions
         .sort((a, b) => b.transition?.getTime() - a.transition?.getTime())
-        .at(0)?.timezoneDefinition;
+        .at(0);
 
     if (activeTimezone === undefined) {
         throw new Error(
@@ -76,11 +76,14 @@ export default function getLocalOffsetForDateTime (dateTime: DateTime, timezones
         );
     }
 
+    // Select the offset to be applied and respect the spring-forward gap
+    const offset = determineOffset(dateTime, activeTimezone.timezoneDefinition, activeTimezone.transition);
+
     // Calculate an offset between the local offset of the Date (local node's timezone)
     // and then add the calendar's timezone offset. This is the difference between the candidate dateTime
     // and the actually stored datetime, so the offset seconds are the negative of the VTIMEZONE with the
     // local node timezone offset added again
-    const offsetSeconds = (activeTimezone.TZOFFSETTO.value.seconds * -1)
+    const offsetSeconds = (offset.seconds * -1)
         + dateTime.date.getTimezoneOffset()
         * -60 // `getTimezoneOffset` returns a flipped value, so we flip it back here
     ;
@@ -89,6 +92,24 @@ export default function getLocalOffsetForDateTime (dateTime: DateTime, timezones
         toString: () => formatOffset(offsetSeconds),
         seconds: offsetSeconds,
     };
+}
+
+function determineOffset (dateTime: DateTime, timezoneDefinition: ICS.TimezoneDefinition, transition: Date) : Offset {
+    const gapMs = (timezoneDefinition.TZOFFSETTO.value.seconds - timezoneDefinition.TZOFFSETFROM.value.seconds) * 1000;
+    if (gapMs <= 0) {
+        return timezoneDefinition.TZOFFSETTO.value;
+    }
+
+    const exactTimeUTC = dateTime.date.getTime() - dateTime.date.getTimezoneOffset() * 60_000;
+    const gapStartUTC = transition.getTime() - transition.getTimezoneOffset() * 60_000;
+    const gapEndUTC = gapStartUTC + gapMs;
+
+    const offset = (exactTimeUTC >= gapStartUTC && exactTimeUTC < gapEndUTC)
+        ? timezoneDefinition.TZOFFSETFROM
+        : timezoneDefinition.TZOFFSETTO
+    ;
+
+    return offset.value;
 }
 
 function getTimezoneCandidate (at: DateTime, timezones: undefined|ICS.TimezoneDefinition[]) : undefined|ICS.TimezoneDefinition {

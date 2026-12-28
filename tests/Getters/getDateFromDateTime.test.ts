@@ -119,6 +119,16 @@ describe('getDateFromDateTime Tests', () => {
         ['Etc/Narnia - Second Period, Standard', parseDateTime('19930822T040400', {TZID: 'Etc/Narnia'}), Date.UTC(1993, 7, 22, 2, 34)],
         ['Etc/Narnia - Second Period, DST', parseDateTime('19930222T033300', {TZID: 'Etc/Narnia'}), Date.UTC(1993,1, 22, 3, 3)],
         ['Etc/Narnia - Third Period Period', parseDateTime('20091224T123456', {TZID: 'Etc/Narnia'}), Date.UTC(2009,11, 24, 8, 34, 56)],
+
+        // On April 1 the clock jumps from 01:00 to 02:00. Times in the gap use +0100.
+        ['Etc/Narnia just before the spring-forward gap', parseDateTime('19850401T003000', {TZID: 'Etc/Narnia'}), Date.UTC(1985, 2, 31, 23, 30)],
+        ['Etc/Narnia inside the spring-forward gap', parseDateTime('19850401T013000', {TZID: 'Etc/Narnia'}), Date.UTC(1985, 3, 1, 0, 30)],
+        ['Etc/Narnia just after the spring-forward gap', parseDateTime('19850401T023000', {TZID: 'Etc/Narnia'}), Date.UTC(1985, 3, 1, 0, 30)],
+
+        // On October 1 the clock moves from 03:00 back to 02:00.
+        // The first occurrence of a repeated time uses +0200.
+        ['Etc/Narnia first occurrence of 02:30 after fall-back', parseDateTime('19851001T023000', {TZID: 'Etc/Narnia'}), Date.UTC(1985, 9, 1, 0, 30)],
+        ['Etc/Narnia at the end of the repeated hour', parseDateTime('19851001T030000', {TZID: 'Etc/Narnia'}), Date.UTC(1985, 9, 1, 2, 0)],
     ];
 
     it.each(samples)('Should correctly get date from DateTime %s', (name, dateTime, expectedUnixTimestampMS) => {
