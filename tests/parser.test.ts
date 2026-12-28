@@ -114,3 +114,50 @@ describe('Line Endings', () => {
         expect(calendars.VCALENDAR[0].VERSION.value).toEqual('2.0');
     });
 })
+
+describe('VTIMEZONE RRULE and RDATE', () => {
+    it('preserves both RRULE and RDATE in the same timezone definition', () => {
+        const ics = parseString([
+            'BEGIN:VCALENDAR',
+            'PRODID:Test',
+            'VERSION:2.0',
+            'BEGIN:VTIMEZONE',
+            'TZID:Custom/Union',
+            'BEGIN:DAYLIGHT',
+            'DTSTART:20200308T020000',
+            'TZOFFSETFROM:+0100',
+            'TZOFFSETTO:+0200',
+            'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU',
+            'RDATE:20230601T020000',
+            'END:DAYLIGHT',
+            'END:VTIMEZONE',
+            'END:VCALENDAR',
+        ].join('\r\n'));
+
+        const daylight = ics.VCALENDAR[0].VTIMEZONE?.[0].DAYLIGHT?.[0];
+        expect(daylight?.RRULE).toBeDefined();
+        expect(daylight?.RDATE).toBeDefined();
+    });
+
+    it('parses a timezone definition containing only RDATE', () => {
+        const ics = parseString([
+            'BEGIN:VCALENDAR',
+            'PRODID:Test',
+            'VERSION:2.0',
+            'BEGIN:VTIMEZONE',
+            'TZID:Custom/RDateOnly',
+            'BEGIN:STANDARD',
+            'DTSTART:20200101T020000',
+            'TZOFFSETFROM:+0200',
+            'TZOFFSETTO:+0100',
+            'RDATE:20221030T030000',
+            'END:STANDARD',
+            'END:VTIMEZONE',
+            'END:VCALENDAR',
+        ].join('\r\n'));
+
+        const standard = ics.VCALENDAR[0].VTIMEZONE?.[0].STANDARD?.[0];
+        expect(standard?.RRULE).toBeUndefined();
+        expect(standard?.RDATE).toBeDefined();
+    });
+});
