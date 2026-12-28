@@ -148,7 +148,10 @@ export default function *iterateReccurences (recur: Recur, options: {
                             const offsets = byDays.map(byDay => byDay.offset * (byDay.modifier === RecurModifier.Minus ? -1 : 1));
                             const candidates: Date[] = [];
                             while (nextWeekday <= latest) {
-                                candidates.push(new Date(nextWeekday));
+                                // BYDAY selects a calendar day. Later BYHOUR, BYMINUTE and BYSECOND can override the inherited time.
+                                const candidate = new Date(nextWeekday);
+                                candidate.setHours(start.getHours(), start.getMinutes(), start.getSeconds(), start.getMilliseconds());
+                                candidates.push(candidate);
                                 nextWeekday.setDate(nextWeekday.getDate() + 7);
                             }
 

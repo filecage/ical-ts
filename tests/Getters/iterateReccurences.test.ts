@@ -39,6 +39,29 @@ describe('iterateReccurences Tests', () => {
         expect([...iterateReccurences(rrule, {DTSTART: new DateTimeClass(new Date('2026-02-23'), true, true, undefined) as UTCDateTime, VTIMEZONE: null})]).toMatchSnapshot();
     });
 
+    describe('BYDAY time of day', () => {
+        const DTSTART = new DateTimeClass(new Date('2026-03-29T02:15:30Z'), true, true, undefined) as UTCDateTime;
+
+        it.each([
+            ['FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU;COUNT=3', [
+                '2026-03-29T02:15:30.000Z', '2027-03-28T02:15:30.000Z', '2028-03-26T02:15:30.000Z'
+            ]],
+            ['FREQ=MONTHLY;BYDAY=-1SU;COUNT=2', [
+                '2026-03-29T02:15:30.000Z', '2026-04-26T02:15:30.000Z'
+            ]],
+            ['FREQ=MONTHLY;BYDAY=SU;BYMINUTE=45;COUNT=2', [
+                '2026-03-29T02:45:30.000Z', '2026-04-05T02:45:30.000Z'
+            ]],
+            ['FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU;BYHOUR=8;BYMINUTE=0;BYSECOND=5;COUNT=1', [
+                '2026-03-29T08:00:05.000Z'
+            ]]
+        ] as [string, string[]][])('inherits only unspecified fields for %s', (rule, expected) => {
+            const dates = [...iterateReccurences(parseRecurrence(rule), {DTSTART, VTIMEZONE: null})];
+
+            expect(dates.map(date => date.toISOString())).toEqual(expected);
+        });
+    });
+
     describe('Frequency iteration', () => {
 
         const frequencies: [RecurFrequency, number][] = [
