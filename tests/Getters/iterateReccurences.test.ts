@@ -39,6 +39,63 @@ describe('iterateReccurences Tests', () => {
         expect([...iterateReccurences(rrule, {DTSTART: new DateTimeClass(new Date('2026-02-23'), true, true, undefined) as UTCDateTime, VTIMEZONE: null})]).toMatchSnapshot();
     });
 
+    type RecurrenceSample = [name: string, start: string, rule: string, expected: string[]];
+
+    function testSamples(samples: RecurrenceSample[]) {
+        it.each(samples)('%s', (_name, start, rule, expected) => {
+            const occurrences = [...iterateReccurences(
+                parseRecurrence(`${rule};COUNT=${expected.length}`),
+                {
+                    DTSTART: new DateTimeClass(new Date(start), false, true, undefined) as UTCDateTime,
+                    VTIMEZONE: null,
+                },
+            )];
+
+            expect(occurrences).toEqual(expected.map(value => new Date(value)));
+        });
+    }
+
+    describe('DTSTART inheritance', () => {
+        const start = '2026-03-29T02:15:30Z';
+
+        const clockSamples: [name: string, parts: string, times: string[]][] = [
+            ['BYHOUR inherits minute and second', ';BYHOUR=2,4', ['02:15:30', '04:15:30']],
+            ['BYMINUTE inherits hour and second', ';BYMINUTE=15,45', ['02:15:30', '02:45:30']],
+            ['BYSECOND inherits hour and minute', ';BYSECOND=30,50', ['02:15:30', '02:15:50']],
+            ['BYHOUR and BYMINUTE inherit second', ';BYHOUR=2,4;BYMINUTE=15,45', ['02:15:30', '02:45:30', '04:15:30', '04:45:30']],
+            ['BYHOUR and BYSECOND inherit minute', ';BYHOUR=2,4;BYSECOND=30,50', ['02:15:30', '02:15:50', '04:15:30', '04:15:50']],
+            ['BYMINUTE and BYSECOND inherit hour', ';BYMINUTE=15,45;BYSECOND=30,50', ['02:15:30', '02:15:50', '02:45:30', '02:45:50']],
+        ];
+
+        testSamples([
+            ['monthly BYDAY inherits the full time', start, 'FREQ=MONTHLY;BYDAY=-1SU', [start, '2026-04-26T02:15:30Z', '2026-05-31T02:15:30Z']],
+            ['yearly BYDAY inherits the full time', start, 'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', [start, '2027-03-28T02:15:30Z', '2028-03-26T02:15:30Z']],
+            ['weekly BYDAY inherits the full time', start, 'FREQ=WEEKLY;BYDAY=SU,WE', [start, '2026-04-01T02:15:30Z', '2026-04-05T02:15:30Z']],
+            ...clockSamples.map<RecurrenceSample>(([name, parts, times]) => [
+                `monthly BYDAY with ${name}`,
+                start,
+                `FREQ=MONTHLY;BYDAY=-1SU${parts}`,
+                times.map(time => `2026-03-29T${time}Z`),
+            ]),
+            ['yearly inherits month, day, and time', start, 'FREQ=YEARLY', [start, '2027-03-29T02:15:30Z']],
+            ['yearly BYMONTH inherits day and time', start, 'FREQ=YEARLY;BYMONTH=3,5', [start, '2026-05-29T02:15:30Z', '2027-03-29T02:15:30Z']],
+            ['monthly inherits day and time', start, 'FREQ=MONTHLY', [start, '2026-04-29T02:15:30Z']],
+            ['monthly BYMONTHDAY inherits the full time', start, 'FREQ=MONTHLY;BYMONTHDAY=15,29', [start, '2026-04-15T02:15:30Z', '2026-04-29T02:15:30Z']],
+            ['weekly inherits weekday and time', start, 'FREQ=WEEKLY', [start, '2026-04-05T02:15:30Z']],
+            ['daily BYHOUR inherits minute and second', start, 'FREQ=DAILY;BYHOUR=2,4', [start, '2026-03-29T04:15:30Z', '2026-03-30T02:15:30Z']],
+            ['hourly inherits minute and second', start, 'FREQ=HOURLY', [start, '2026-03-29T03:15:30Z']],
+            ['hourly BYMINUTE inherits second', start, 'FREQ=HOURLY;BYMINUTE=15,45', [start, '2026-03-29T02:45:30Z', '2026-03-29T03:15:30Z']],
+            ['minutely inherits second', start, 'FREQ=MINUTELY', [start, '2026-03-29T02:16:30Z']],
+            ['yearly BYDAY without BYMONTH spans months and inherits the full time', '2026-01-25T02:15:30Z', 'FREQ=YEARLY;BYDAY=SU',
+                [
+                    '2026-01-25T02:15:30Z',
+                    '2026-02-01T02:15:30Z',
+                    '2026-02-08T02:15:30Z',
+                ],
+            ],
+        ]);
+    });
+
     describe('Frequency iteration', () => {
 
         const frequencies: [RecurFrequency, number][] = [

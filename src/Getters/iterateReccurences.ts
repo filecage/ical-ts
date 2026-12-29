@@ -1,6 +1,6 @@
-import {Recur, RecurByWeekday, RecurFrequency, RecurModifier, RecurWeekday} from "../Parser/ValueTypes/Recur";
-import {DateTime} from "../Parser/ValueTypes/DateTime";
 import {ICS} from "../ICS";
+import {DateTime} from "../Parser/ValueTypes/DateTime";
+import {Recur, RecurByWeekday, RecurFrequency, RecurModifier, RecurWeekday} from "../Parser/ValueTypes/Recur";
 import {getDateFromDateTime} from "./getDateFromDateTime";
 
 /**
@@ -148,7 +148,13 @@ export default function *iterateReccurences (recur: Recur, options: {
                             const offsets = byDays.map(byDay => byDay.offset * (byDay.modifier === RecurModifier.Minus ? -1 : 1));
                             const candidates: Date[] = [];
                             while (nextWeekday <= latest) {
-                                candidates.push(new Date(nextWeekday));
+                                const candidate = new Date(nextWeekday);
+                                // Inherit missing time components into earliest/latest from DTSTART
+                                if (!options.DTSTART.isDateOnly) {
+                                    candidate.setHours(start.getHours(), start.getMinutes(), start.getSeconds());
+                                }
+
+                                candidates.push(candidate);
                                 nextWeekday.setDate(nextWeekday.getDate() + 7);
                             }
 
