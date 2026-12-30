@@ -54,13 +54,16 @@ export default function *iterateReccurences (recur: Recur, options: {
             throw new Error("Missing support for RRULE.BYYEARDAY");
         }
 
-        if (recur.byMonthday) {
+        // for MONTHLY/YEARLY frequencies without BYDAY or BYMONTHDAY, we inherit the day in the month from the start date
+        // This follows the RFC 5545 logic that all missing date/time components are derived from DTSTART
+        const inheritsMonthday = recur.byDay === undefined && (recur.frequency === RecurFrequency.Monthly || recur.frequency === RecurFrequency.Yearly);
+        if (recur.byMonthday || inheritsMonthday) {
             switch (recur.frequency) {
                 case RecurFrequency.Monthly:
                 case RecurFrequency.Yearly:
                     context = {
                         scope: RecurFrequency.Daily,
-                        dates: context.dates.flatMap(contextDate => recur.byMonthday!.map(monthday => {
+                        dates: context.dates.flatMap(contextDate => (recur.byMonthday ?? [start.getDate()]).map(monthday => {
                             const monthdayDate = new Date(contextDate);
                             const targetMonth = monthdayDate.getMonth();
 

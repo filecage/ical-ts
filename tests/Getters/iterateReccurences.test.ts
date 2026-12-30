@@ -121,7 +121,7 @@ describe('iterateReccurences Tests', () => {
         });
 
         it('correctly iterates over the end of month', () => {
-            const recurrences = [...iterateReccurences(parseRecurrence(`FREQ=MONTHLY;COUNT=14`), {
+            const recurrences = [...iterateReccurences(parseRecurrence(`FREQ=MONTHLY;COUNT=14;BYMONTHDAY=-1`), {
                 DTSTART: new DateTimeClass(new Date('2027-01-31'), true, true, undefined) as UTCDateTime,
                 VTIMEZONE: null
             })];
