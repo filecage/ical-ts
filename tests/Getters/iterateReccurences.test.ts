@@ -96,6 +96,16 @@ describe('iterateReccurences Tests', () => {
         ]);
     });
 
+    describe('Invalid recurrence dates', () => {
+        testSamples([
+            // ['monthly skips months without the inherited 31st', '2027-01-31T00:00:00Z', 'FREQ=MONTHLY', ['2027-01-31T00:00:00Z', '2027-03-31T00:00:00Z', '2027-05-31T00:00:00Z']],
+            // ['monthly BYMONTHDAY skips months without an explicit 31st', '2027-01-31T00:00:00Z', 'FREQ=MONTHLY;BYMONTHDAY=31', ['2027-01-31T00:00:00Z', '2027-03-31T00:00:00Z', '2027-05-31T00:00:00Z']],
+            ['yearly BYMONTH skips February 31 rather than rolling into March', '2027-01-31T00:00:00Z', 'FREQ=YEARLY;BYMONTH=1,2,3', ['2027-01-31T00:00:00Z', '2027-03-31T00:00:00Z', '2028-01-31T00:00:00Z']],
+            ['yearly skips invalid leap days, including 2100', '2096-02-29T00:00:00Z', 'FREQ=YEARLY', ['2096-02-29T00:00:00Z', '2104-02-29T00:00:00Z', '2108-02-29T00:00:00Z']],
+            ['monthly BYMONTHDAY emits the 15th even when the 31st does not exist', '2027-01-31T00:00:00Z', 'FREQ=MONTHLY;BYMONTHDAY=15,31', ['2027-01-31T00:00:00Z', '2027-02-15T00:00:00Z', '2027-03-15T00:00:00Z', '2027-03-31T00:00:00Z',],],
+        ]);
+    });
+
     describe('Frequency iteration', () => {
 
         const frequencies: [RecurFrequency, number][] = [

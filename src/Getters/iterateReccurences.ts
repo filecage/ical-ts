@@ -379,7 +379,15 @@ function latestDateInContext (context: RecurrenceContext) : Date {
 function *frequencyIterator (frequency: RecurFrequency, interval: number, start: Date, end: Date|undefined) : Generator<Date> {
     const date = new Date(start);
 
-    // The first date is always the starting date without any modifications
+    // For yearly and monthly rules, we need to adjust the start date to account for possible invalid
+    // date shifts (for example, if DTSTART is on the 31st, a monthly rule could shift 31 February into 3 March)
+    // This can introduce new bugs where we can shift between DST/non-DST dates, but these need to be addressed
+    // separately (and ideally when migrating to `Temporal()`
+    if (frequency === RecurFrequency.Yearly || frequency === RecurFrequency.Monthly) {
+        date.setDate(1);
+    }
+
+    // The first date is always the starting date, which is unmodified (apart from the previous date correction)
     yield new Date(date);
 
     // Little helper that ensures that we'll never iterate past MAX_SAFE_INTEGER if no end date is provided
@@ -391,36 +399,11 @@ function *frequencyIterator (frequency: RecurFrequency, interval: number, start:
 
     switch (frequency) {
         case RecurFrequency.Yearly:
-            const isFebruary29 = date.getMonth() === 1 && date.getDate() === 29;
-
-            yield *iterate(() => {
-                const nextYear = date.setFullYear(date.getFullYear() + interval);
-
-                // February 29 gets an extra treatment: we're setting the date by ourselves to February 28 or February 29,
-                // based on whether the target year is a leap year.
-                // We can return early if the start date was not February 29
-                if (!isFebruary29) {
-                    return nextYear;
-                }
-
-                const nextIsLeapYear = date.getFullYear() % 4 === 0 && (
-                    // Leap year is skipped if the year is divisible by 100, but not by 400
-                    date.getFullYear() % 100 !== 0 || date.getFullYear() % 400 === 0
-                );
-
-                return date.setMonth(1, nextIsLeapYear ? 29 : 28);
-            });
+            yield *iterate(() => date.setFullYear(date.getFullYear() + interval));
             break;
 
         case RecurFrequency.Monthly:
-            const day = date.getDate();
-            yield *iterate(() => {
-                // Target day 0 moves the date back one month, meaning we need to add another one to the equation (hence the +1)
-                const nextMonth = (new Date(date));
-                nextMonth.setMonth(date.getMonth() + interval + 1, 0);
-
-                return date.setUTCFullYear(nextMonth.getFullYear(), nextMonth.getMonth(), Math.min(day, nextMonth.getDate()));
-            });
+            yield *iterate(() => date.setMonth(date.getMonth() + interval));
             break;
 
         case RecurFrequency.Weekly:

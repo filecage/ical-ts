@@ -22,20 +22,20 @@ exports[`iterateReccurences Tests Frequency iteration correctly iterates over th
 exports[`iterateReccurences Tests Frequency iteration correctly iterates yearly over February 29 1`] = `
 [
   2028-02-29T00:00:00.000Z,
-  2029-02-28T00:00:00.000Z,
-  2030-02-28T00:00:00.000Z,
-  2031-02-28T00:00:00.000Z,
   2032-02-29T00:00:00.000Z,
+  2036-02-29T00:00:00.000Z,
+  2040-02-29T00:00:00.000Z,
+  2044-02-29T00:00:00.000Z,
 ]
 `;
 
 exports[`iterateReccurences Tests Frequency iteration correctly skips leap year in 1900 1`] = `
 [
   1896-02-29T00:00:00.000Z,
-  1897-02-28T00:00:00.000Z,
-  1898-02-28T00:00:00.000Z,
-  1899-02-28T00:00:00.000Z,
-  1900-02-28T00:00:00.000Z,
+  1904-02-29T00:00:00.000Z,
+  1908-02-29T00:00:00.000Z,
+  1912-02-29T00:00:00.000Z,
+  1916-02-29T00:00:00.000Z,
 ]
 `;
 
